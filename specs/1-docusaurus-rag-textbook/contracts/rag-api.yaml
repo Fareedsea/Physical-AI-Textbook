@@ -1,0 +1,193 @@
+openapi: 3.0.0
+info:
+  title: RAG Textbook API
+  description: API for the Docusaurus RAG Textbook system
+  version: 1.0.0
+servers:
+  - url: https://api.textbook-rag.example.com
+    description: Production server
+  - url: https://staging-api.textbook-rag.example.com
+    description: Staging server
+
+paths:
+  /api/textbook/chapters:
+    get:
+      summary: Get all textbook chapters
+      description: Retrieve a list of all textbook chapters with basic metadata
+      responses:
+        '200':
+          description: List of textbook chapters
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chapters:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Chapter'
+        '500':
+          description: Internal server error
+
+  /api/textbook/chapters/{chapterId}:
+    get:
+      summary: Get chapter content
+      description: Retrieve the content of a specific chapter
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Unique identifier of the chapter
+      responses:
+        '200':
+          description: Chapter content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chapter'
+        '404':
+          description: Chapter not found
+        '500':
+          description: Internal server error
+
+  /api/rag/query:
+    post:
+      summary: Submit a query to the RAG system
+      description: Submit a question about the textbook content and receive an AI-generated response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  description: The question to ask about the textbook
+                  example: "What are the main principles of humanoid locomotion?"
+                context:
+                  type: string
+                  description: Optional context from selected text
+                  example: "In the chapter on locomotion, it mentions three key principles..."
+                chapterId:
+                  type: string
+                  description: Optional chapter ID for context restriction
+      responses:
+        '200':
+          description: AI-generated response to the query
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: Unique identifier for the response
+                  query:
+                    type: string
+                    description: The original query
+                  response:
+                    type: string
+                    description: AI-generated response
+                  sources:
+                    type: array
+                    items:
+                      type: string
+                    description: IDs of content sources used in the response
+                  confidence:
+                    type: number
+                    format: float
+                    description: Confidence score for the response (0-1)
+        '400':
+          description: Invalid query format
+        '500':
+          description: Internal server error
+
+  /api/analytics/interaction:
+    post:
+      summary: Log user interaction
+      description: Record user interactions for analytics and improvement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - queryId
+                - responseId
+                - duration
+              properties:
+                queryId:
+                  type: string
+                  description: ID of the query
+                responseId:
+                  type: string
+                  description: ID of the response
+                duration:
+                  type: number
+                  format: float
+                  description: Time taken to process the query in seconds
+                feedback:
+                  type: string
+                  enum: [positive, negative, null]
+                  description: Optional user feedback
+      responses:
+        '200':
+          description: Interaction logged successfully
+        '400':
+          description: Invalid interaction data
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+    Chapter:
+      type: object
+      required:
+        - id
+        - title
+        - content
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the chapter
+        title:
+          type: string
+          description: Title of the chapter
+        content:
+          type: string
+          description: Text content of the chapter
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+        createdAt:
+          type: string
+          format: date-time
+          description: When the chapter was created
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the chapter was last updated
+
+    Section:
+      type: object
+      required:
+        - id
+        - title
+        - content
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the section
+        title:
+          type: string
+          description: Title of the section
+        content:
+          type: string
+          description: Text content of the section
